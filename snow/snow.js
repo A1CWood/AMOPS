@@ -4,8 +4,8 @@ const aliases = { '355': '355 FS', '355TH': '355 FS', '356': '356 FS', '356TH': 
 const range = (prefix, start, end) => Array.from({ length: end - start + 1 }, (_, i) => `${prefix}${i + start}`);
 const sharedSpots = [...range('C', 1, 12), ...range('F', 1, 4), ...range('LM', 1, 4)];
 const parkingOptions = {
-    '355 FS': [...range('WS', 17, 32), ...sharedSpots],
-    '356 FS': [...range('WS', 1, 16), ...sharedSpots],
+    '355 FS': [...range('WS', 1, 32), ...sharedSpots],
+    '356 FS': [...range('WS', 1, 32), ...sharedSpots],
     '18 FIS': Array.from({ length: 12 }, (_, i) => [`FD${i + 1}L`, `FD${i + 1}R`]).flat(),
     '168 ARWG': [7, 8, ...Array.from({ length: 12 }, (_, i) => i + 11)].map(n => `TR${n}`),
     '210 RQS': ['ND1', 'ND2']
@@ -122,8 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const wasOpen = row.nextElementSibling?.classList.contains('parking-picker');
             closeParking();
             if (wasOpen) return;
-            const options = parkingOptions[canonicalSquadron(get(row, 'squadron').value)];
-            if (!options) { status.textContent = 'Enter parking spots directly for this squadron.'; get(row, 'parking').focus(); return; }
+            const options = parkingOptions[canonicalSquadron(get(row, 'squadron').value)] || [];
             const picker = document.createElement('tr'); picker.className = 'parking-picker'; picker.dataset.owner = row.dataset.id;
             const cell = picker.insertCell(); cell.colSpan = 6;
             options.forEach(spot => {
@@ -139,6 +138,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 cell.append(button);
             });
+            const building = document.createElement('button');
+            building.type = 'button';
+            building.textContent = 'BLDG:';
+            building.addEventListener('click', () => {
+                const field = get(row, 'parking');
+                const current = field.value.trim();
+                if (!/BLDG:$/i.test(current)) {
+                    field.value = current ? current + ' & BLDG: ' : 'BLDG: ';
+                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                field.focus();
+                field.setSelectionRange(field.value.length, field.value.length);
+            });
+            cell.append(building);
             row.after(picker);
         });
         const remove = document.createElement('button');
@@ -228,23 +241,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const unit = input.dataset.unit;
         const text = input.value.trim().toUpperCase();
         if (text === 'NONE') input.value = text;
-        const windows = [];
+        const movements = [];
         for (const part of text && text !== 'NONE' ? text.split(/[,;]/) : []) {
             const pair = part.trim().split(/\s*[-–—]\s*/);
-            const start = pair.length === 2 ? parseTime(pair[0]) : null;
+            const start = parseTime(pair[0]);
+            if (pair.length === 1 && start !== null) {
+                movements.push([start, 'ARR']);
+                continue;
+            }
             const end = pair.length === 2 ? parseTime(pair[1]) : null;
             if (start === null || end === null || start >= end) {
-                input.setCustomValidity('Enter NONE or same-day windows such as 0830-1000, 1200-1330, with departure before arrival.');
+                input.setCustomValidity('Enter NONE, a time (0900), or a same-day range (0900-1030).');
                 input.setAttribute('aria-invalid', 'true');
-                status.textContent = `${unit}: enter NONE or windows like 0830-1000, 1200-1330. Existing flights are kept until the entry is valid.`;
+                status.textContent = `${unit}: enter NONE, a time like 0900, or a range like 0900-1030. Existing flights are kept until the entry is valid.`;
                 return;
             }
-            windows.push([start, end]);
+            movements.push([start, 'DEP'], [end, 'ARR']);
         }
         input.setCustomValidity(''); input.setAttribute('aria-invalid', 'false');
         const existing = rows().filter(row => row.dataset.windowUnit === unit);
         const used = new Set();
-        windows.flatMap(([start, end]) => [[start, 'DEP'], [end, 'ARR']]).forEach(([time, movement], index) => {
+        if (unit === '3WG/JBER') movements.length = 0;
+        movements.forEach(([time, movement], index) => {
             // Match unchanged times first, then reuse a row from the edited window.
             let row = existing.find(candidate => !used.has(candidate) && get(candidate, 'time').value === hhmm(time) && get(candidate, 'arrdep').value === movement);
             row ||= existing.find(candidate => !used.has(candidate) && candidate.dataset.windowIndex === String(index));
@@ -257,13 +275,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         existing.filter(row => !used.has(row)).forEach(row => row.remove());
         input.dataset.lastWindows = text;
-        status.textContent = unit === '3WG/JBER' && windows.length ? '3WG/JBER flights added. Assign their priorities manually; this unit is not in the priority key.' : '';
+        status.textContent = '';
         sortRows();
     }
     windowInputs.forEach((input, index) => {
         input.dataset.unit = windowUnits[index]; input.dataset.lastWindows = '';
         input.setAttribute('aria-label', `${windowUnits[index]} flying windows`);
-        input.title = 'Enter NONE for no flying, or local departure-arrival windows, e.g. 0830-1000, 1200-1330';
+        input.title = 'Enter NONE, 0900, or 0900-1030. Separate multiple entries with commas.' +
+            (input.dataset.unit === '3WG/JBER' ? ' Local display only.' : ' Single times default to ARR.');
         input.addEventListener('blur', () => syncWindows(input));
     });
 
@@ -311,7 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ensureBlank();
     // Static form field order is part of draft schema version 1.
     const formInputs = [...document.querySelectorAll('#pdfholder input, #pdfholder textarea')]
-        .filter(input => !input.closest('#dynamicTable'));
+        .filter(input => !input.closest('#dynamicTable') && input.id !== 'fighterAlert');
     const draftStatus = document.getElementById('draft-status');
     const draftFile = document.getElementById('draftFile');
     let dirty = false;
@@ -333,6 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sortRows();
         const data = {
             type: SnowDrafts.type, version: SnowDrafts.version, savedAt: new Date().toISOString(),
+            fighterAlert: document.getElementById('fighterAlert').value,
             form: formInputs.map(input => input.value),
             windows: windowInputs.map(input => input.dataset.lastWindows || ''),
             flights: rows().filter(hasData).map(row => ({
@@ -371,7 +391,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 input.value = data.form[index]; input.setCustomValidity(''); input.setAttribute('aria-invalid', 'false');
             });
             windowInputs.forEach((input, index) => { input.dataset.lastWindows = data.windows[index]; });
+            document.getElementById('fighterAlert').value = data.fighterAlert ?? '';
             data.flights.forEach(flight => {
+                if (flight.windowUnit === '3WG/JBER') return;
                 const row = addRow();
                 fields.forEach(field => { get(row, field).value = flight[field]; });
                 get(row, 'arrdep').textContent = flight.arrdep;

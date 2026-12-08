@@ -8,6 +8,7 @@ const SnowDrafts = (() => {
         const fail = () => { throw new Error('This is not a supported snow-priorities draft. Your current form has not been changed.'); };
         if (!data || data.type !== type || data.version !== 1) fail();
         if (!text(data.savedAt) || !Number.isFinite(Date.parse(data.savedAt))) fail();
+        if (data.fighterAlert !== undefined && !text(data.fighterAlert)) fail();
         if (!Array.isArray(data.form) || data.form.length !== fieldCount || !data.form.every(text)) fail();
         if (!Array.isArray(data.windows) || data.windows.length !== 6 || !data.windows.every(text)) fail();
         if (!Array.isArray(data.flights) || data.flights.length > 500) fail();
