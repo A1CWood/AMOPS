@@ -118,3 +118,19 @@ input[type=checkbox] {
     width: 0.75vw;
     opacity: 0.4;
 }
+[hidden]{display:none!important}#openAdvanced{align-self:flex-end;margin-top:16px}#advanced,*:where(#advanced *){box-sizing:border-box}#advanced{margin:28px auto;padding:clamp(16px,3vw,34px);width:min(960px,96%);height:fit-content;background:#f0f8ff;color:#162e42;border-radius:16px;font:15px/1.4 Arial,sans-serif;box-shadow:0 6px 28px #001b3022}#advanced h2,#advanced h3{margin:0}.bar,.settings,.result,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar,.result,.tools{justify-content:space-between}.bar{margin-bottom:10px}#advanced button,#openAdvanced{padding:7px 12px;border-radius:6px;border:1px solid #9eb4c4;background:white;color:#183955;cursor:pointer}#advanced button:disabled{opacity:.55}.route,.result{padding:15px;margin:14px 0;background:white;border:1px solid #b5cad8;border-radius:9px}#advanced label{display:grid;gap:3px;font-size:13px;font-weight:600}#advanced input,#advanced select,#advanced textarea{min-width:0;width:100%;padding:8px;border:1px solid #8fa9ba;border-radius:4px;font:15px monospace}#advanced details{min-width:0}#advanced summary{cursor:pointer;color:#24577b;padding:5px 0}#advanced textarea{resize:vertical}.settings{margin:10px 0}.flight{display:grid;grid-template-columns:1.3fr .6fr 1fr 1fr 1.2fr auto;gap:8px;align-items:end;margin:10px 0}.tools{margin:14px 0}#advanced #generate,.reviewbar button{background:#193f62;color:white}.reviewbar{position:sticky;top:0;background:#dceefa;padding:10px;border-radius:6px;z-index:1}#message{color:#933819}.result details{flex:1}.result pre{white-space:pre-wrap;overflow-wrap:anywhere}.result{margin:6px 0}.backgrounddiv:has(#advanced:not([hidden])){height:auto;min-height:100vh;align-items:flex-start}@media(max-width:720px){.flight{grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #ccdbe4;padding-top:8px}}
+.hint{grid-column:1/-1;color:#486174}.hint:empty{display:none}
+:root { color-scheme: only light; }
+
+#advanced :is(input, textarea, select, option) {
+    color-scheme: only light;
+    background-color: #fff;
+    color: #172d40;
+    caret-color: #172d40;
+}
+#advanced ::placeholder { color: #53697a; opacity: 1; }
+.aircraft { display: grid; gap: 4px; }
+
+.formcontainer { color: #000; }
+.formcontainer :is(textarea, select, option) { color: #000; background-color: white; }
+.formcontainer .submit { color: #000; }

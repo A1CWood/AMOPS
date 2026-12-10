@@ -43,9 +43,16 @@
             </div>
             <button class="submit">generate</button>
             <div class="output"></div>
+            <button id="openAdvanced" type="button">Advanced</button>
         </div>
+        <main id="advanced" hidden>
+            <div class="bar"><h2>AISR batch builder</h2><button id="back" type="button">Basic mode</button></div>
+            <form><div id="groups"></div><div class="tools"><div><button id="addRoute" type="button">+ Route</button> <button id="example" type="button">Load 12-plan example</button></div><button id="generate">Generate plans</button></div></form>
+            <p id="message" role="status"></p><section id="results" aria-label="Generated plans"></section>
+        </main>
     </div>
     <script src="./aisr.js"></script>
+    <script src="./advanced.js"></script>
 </body>
 
 </html>
